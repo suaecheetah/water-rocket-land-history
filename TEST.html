@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Water Rocket Hit Visualizer</title>
+  <style>
+    body {
+      display: flex;
+      font-family: Arial, sans-serif;
+      background: #eee;
+      height: 100vh;
+      margin: 0;
+    }
+    .sidebar {
+      width: 450px;
+      background: #ccc;
+      padding: 20px;
+      box-sizing: border-box;
+    }
+    .sidebar h2 {
+      margin-top: 0;
+    }
+    .history {
+  margin-top: 15px;
+  font-size: 18px; /* was 14px */
+  line-height: 1.5;
+  max-height: 70vh;
+  overflow-y: auto;
+}
+
+    .main {
+      flex-grow: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      padding: 20px;
+      box-sizing: border-box;
+    }
+    .inputs {
+      margin-bottom: 15px;
+      text-align: center;
+    }
+    .inputs input {
+      width: 80px;
+      margin: 0 5px;
+      padding: 5px;
+      font-size: 16px;
+    }
+    .inputs button {
+      padding: 6px 12px;
+      font-size: 16px;
+      margin-left: 10px;
+      cursor: pointer;
+    }
+    canvas {
+      background: white;
+      border: 1px solid #aaa;
+    }
+	/* On small screens (like phones) */
+@media (max-width: 600px) {
+  body {
+    flex-direction: column; /* stack sidebar and main vertically */
+  }
+  .sidebar {
+    width: 100%;           /* full width */
+    max-height: 200px;     /* optional, keep it reasonable */
+    overflow-y: auto;      /* scroll if too tall */
+  }
+  .main {
+    width: 100%;
+  }
+  canvas {
+    width: 90%;            /* shrink canvas slightly to fit */
+    height: auto;          /* maintain aspect ratio */
+  }
+}
+
+  </style>
+</head>
+<body>
+  <div class="sidebar">
+    <h2>Hit Point History</h2>
+    <div id="history" class="history"></div>
+  </div>
+  
+  <div class="main">
+    <div class="inputs">
+      <input type="number" id="xVal" placeholder="X"> m
+      <input type="number" id="yVal" placeholder="Y"> m
+      <button onclick="addPoint()">Add</button>
+	  <button onclick="clearHistory()" style="margin-left: 10px; background:#f55; color:white;">Clear History</button>
+    </div>
+    <canvas id="field" width="600" height="600"></canvas>
+  </div>
+
+ <script>
+  const canvas = document.getElementById("field");
+  const ctx = canvas.getContext("2d");
+  const historyDiv = document.getElementById("history");
+
+  const scale = 50; // 1 meter = 50 pixels
+  const center = {x: canvas.width/2, y: canvas.height/2};
+
+  // Load points from localStorage
+  let points = JSON.parse(localStorage.getItem('points')) || [];
+
+  function drawField() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    // Target circle (radius 5m)
+    ctx.beginPath();
+    ctx.arc(center.x, center.y, 5*scale, 0, Math.PI*2);
+    ctx.fillStyle = "#ddd";
+    ctx.fill();
+
+    // Flag
+    ctx.fillStyle = "red";
+    ctx.fillRect(center.x-2, center.y-50, 4, 50);
+    ctx.beginPath();
+    ctx.moveTo(center.x+2, center.y-40);
+    ctx.lineTo(center.x+60, center.y-55);
+    ctx.lineTo(center.x+2, center.y-70);
+    ctx.closePath();
+    ctx.fill();
+
+    // Points
+    points.forEach((p,i) => {
+      ctx.beginPath();
+      ctx.arc(center.x + p.x*scale, center.y - p.y*scale, 8, 0, Math.PI*2);
+      ctx.fillStyle = p.color;
+      ctx.fill();
+      ctx.fillStyle = "white";
+      ctx.font = "12px Arial";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(i+1, center.x + p.x*scale, center.y - p.y*scale);
+    });
+  }
+
+  function randomWarmColor() {
+    const hues = [0, 20, 30, 40]; // warm tones
+    const hue = hues[Math.floor(Math.random()*hues.length)];
+    const saturation = 70 + Math.random()*30;
+    const lightness = 40 + Math.random()*20;
+    return `hsl(${hue}, ${saturation}%, ${lightness}%)`;
+  }
+
+  // Populate history on page load
+  points.forEach((p, i) => {
+    historyDiv.innerHTML += `${i+1}. X=${p.x} m, Y=${p.y} m → Distance=${p.distance} m<br>`;
+  });
+
+  function addPoint() {
+    const x = parseFloat(document.getElementById("xVal").value);
+    const y = parseFloat(document.getElementById("yVal").value);
+    if (isNaN(x) || isNaN(y)) return;
+
+    const distance = Math.sqrt(x*x + y*y).toFixed(2);
+    const point = {x, y, distance, color: randomWarmColor()};
+    points.push(point);
+
+    historyDiv.innerHTML += `${points.length}. X=${x} m, Y=${y} m → Distance=${distance} m<br>`;
+
+    // Save to localStorage
+    localStorage.setItem('points', JSON.stringify(points));
+
+    drawField();
+  }
+
+  drawField();
+  
+  function clearHistory() {
+  if (!confirm("Are you sure you want to clear all history?")) return;
+  points = [];
+  localStorage.removeItem('points');
+  historyDiv.innerHTML = "";
+  drawField();
+}
+
+</script>
+
+</body>
+</html>
