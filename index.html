@@ -13,7 +13,7 @@
       margin: 0;
     }
     .sidebar {
-      width: 550px;
+      width: 450px;
       background: #ccc;
       padding: 20px;
       box-sizing: border-box;
@@ -56,6 +56,7 @@
       background: white;
       border: 1px solid #aaa;
     }
+
     @media (max-width: 600px) {
       body {
         flex-direction: column;
@@ -67,10 +68,23 @@
       }
       .main {
         width: 100%;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
       }
       canvas {
         width: 90%;
         height: auto;
+      }
+      /* Mobile: move history under canvas */
+      .main .history {
+        max-height: 150px;
+        width: 90%;
+        margin-top: 10px;
+        overflow-y: auto;
+      }
+      .sidebar h2 {
+        display: none; /* optional: hide sidebar header on mobile */
       }
     }
   </style>
@@ -78,7 +92,7 @@
 <body>
   <div class="sidebar">
     <h2>Hit Point History</h2>
-    <div id="history" class="history"></div>
+    <div id="historySidebar" class="history"></div>
   </div>
   
   <div class="main">
@@ -96,26 +110,15 @@
       <button onclick="addPoint()">Add</button>
       <button onclick="clearHistory()" style="margin-left: 10px; background:#f55; color:white;">Clear History</button>
     </div>
-    <canvas id="field" style="width:600px; height:600px;"></canvas>
-
+    <canvas id="field" width="600" height="600"></canvas>
+    <div id="history" class="history"></div> <!-- history for mobile under canvas -->
   </div>
 
  <script>
-  // HiDPI / Retina quality fix
-function setupCanvas(canvas) {
-  const dpr = window.devicePixelRatio || 1;
-  const rect = canvas.getBoundingClientRect();
-  canvas.width = rect.width * dpr;
-  canvas.height = rect.height * dpr;
+  const canvas = document.getElementById("field");
   const ctx = canvas.getContext("2d");
-  ctx.scale(dpr, dpr);
-  return ctx;
-}
-
-const canvas = document.getElementById("field");
-const ctx = setupCanvas(canvas);
-
   const historyDiv = document.getElementById("history");
+  const historySidebar = document.getElementById("historySidebar");
 
   const scale = 50; // 1 meter = 50 pixels
   const center = {x: canvas.width/2, y: canvas.height/2};
@@ -180,9 +183,16 @@ const ctx = setupCanvas(canvas);
   }
 
   // Populate history on page load
-  points.forEach((p, i) => {
-    historyDiv.innerHTML += `${i+1}. [${rocketNames[p.rocket]}] X=${p.x} m, Y=${p.y} m, P=${p.mpa} MPa → Distance=${p.distance} m<br>`;
-  });
+  function renderHistory() {
+    let html = "";
+    points.forEach((p, i) => {
+      html += `${i+1}. [${rocketNames[p.rocket]}] X=${p.x} m, Y=${p.y} m, P=${p.mpa} MPa → Distance=${p.distance} m<br>`;
+    });
+    historyDiv.innerHTML = html;
+    historySidebar.innerHTML = html;
+  }
+
+  renderHistory();
 
   function addPoint() {
     const x = parseFloat(document.getElementById("xVal").value);
@@ -195,17 +205,16 @@ const ctx = setupCanvas(canvas);
     const point = {x, y, mpa, distance, rocket, color: randomWarmColor()};
     points.push(point);
 
-    historyDiv.innerHTML += `${points.length}. [${rocketNames[rocket]}] X=${x} m, Y=${y} m, P=${mpa} MPa → Distance=${distance} m<br>`;
-
     localStorage.setItem('points', JSON.stringify(points));
     drawField();
+    renderHistory();
   }
 
   function clearHistory() {
     if (!confirm("Are you sure you want to clear all history?")) return;
     points = [];
     localStorage.removeItem('points');
-    historyDiv.innerHTML = "";
+    renderHistory();
     drawField();
   }
 
