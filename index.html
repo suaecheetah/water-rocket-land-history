@@ -57,6 +57,14 @@
       border: 1px solid #aaa;
     }
 
+    /* Default: desktop */
+    #historySidebar {
+      display: block;   /* show sidebar on desktop */
+    }
+    #history {
+      display: none;    /* hide under canvas on desktop */
+    }
+
     @media (max-width: 600px) {
       body {
         flex-direction: column;
@@ -76,15 +84,16 @@
         width: 90%;
         height: auto;
       }
-      /* Mobile: move history under canvas */
-      .main .history {
+      /* Mobile: move history under canvas and hide sidebar */
+      #historySidebar {
+        display: none;  /* hide sidebar on mobile */
+      }
+      #history {
+        display: block; /* show under canvas on mobile */
         max-height: 150px;
         width: 90%;
         margin-top: 10px;
         overflow-y: auto;
-      }
-      .sidebar h2 {
-        display: none; /* optional: hide sidebar header on mobile */
       }
     }
   </style>
@@ -111,7 +120,7 @@
       <button onclick="clearHistory()" style="margin-left: 10px; background:#f55; color:white;">Clear History</button>
     </div>
     <canvas id="field" width="600" height="600"></canvas>
-    <div id="history" class="history"></div> <!-- history for mobile under canvas -->
+    <div id="history" class="history"></div> <!-- mobile history under canvas -->
   </div>
 
  <script>
@@ -182,7 +191,7 @@
     return `hsl(${hue}, ${saturation}%, ${lightness}%)`;
   }
 
-  // Populate history on page load
+  // Render history in both sidebar and mobile div
   function renderHistory() {
     let html = "";
     points.forEach((p, i) => {
